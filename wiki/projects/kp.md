@@ -4,6 +4,8 @@ command: kp
 repo: https://github.com/cwkoenigs/kp
 ideas: [every-project-says-what-is-true-now, decision-size-sets-its-form, a-decision-names-what-it-changes, code-is-the-pattern, point-dont-copy]
 sources: [adr-decision-log, adr-templates, agentic-architectures]
+folder: "~/dev/kp"
+readme: "5b8e90e4f5ae"
 ---
 
 # kp
@@ -13,6 +15,12 @@ sources: [adr-decision-log, adr-templates, agentic-architectures]
 **Why it exists:** Clark wanted one system instead of many attempts, limited to three jobs:
 
 > think just project creation, generation, and curation
+
+## Overview
+
+`kp create` sets up a project, and `kp curate` asks a model to mark changed decisions and update `docs/now.md`. To start, set up Git, Python 3.9 or later, `uv`, `gh`, a signed-in model program and your Git name, then clone the private repository and run its `install` script. It is tested on macOS 27 on Apple silicon; older macOS, Intel Macs and Linux are untested, and Windows is untested and unsupported.
+
+*Written by Claude from the README on 2026-12-24.*
 
 ## Which idea shaped which decision
 
