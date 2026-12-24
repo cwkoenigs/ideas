@@ -13,6 +13,8 @@ import os
 import re
 import subprocess
 import sys
+import threading
+import time
 import urllib.error
 import urllib.request
 import webbrowser
@@ -165,6 +167,17 @@ def running(port):
     raise Stop(f"Another program is using port {port}. Try: ideas open --port {port + 1}")
 
 
+def open_when_ready(address):
+    """Open the browser once the home page answers. The server listens before the site is drawn."""
+    for _ in range(150):
+        try:
+            with urllib.request.urlopen(address, timeout=2):
+                webbrowser.open(address)
+                return
+        except OSError:
+            time.sleep(0.2)
+
+
 def show(port, browser):
     files()
     address = f"http://127.0.0.1:{port}/"
@@ -174,8 +187,10 @@ def show(port, browser):
             webbrowser.open(address)
         return 0
     print(f"{address}  (Ctrl-C to stop)", flush=True)
+    if browser:
+        threading.Thread(target=open_when_ready, args=(address,), daemon=True).start()
     try:
-        return 2 if zensical("serve", "-a", f"127.0.0.1:{port}", *(["--open"] if browser else [])).returncode else 0
+        return 2 if zensical("serve", "-a", f"127.0.0.1:{port}").returncode else 0
     except KeyboardInterrupt:
         return 0
 

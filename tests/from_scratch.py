@@ -145,9 +145,18 @@ def main():
                 time.sleep(0.2)
             return False
 
-        serving = subprocess.Popen([command, "open", "--no-browser", "--port", str(port)], cwd=home, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+        # A stand-in browser notes what the page answered at the moment it was opened.
+        browser, opened = root / "browser", root / "opened"
+        browser.write_text(f'#!/bin/sh\ncurl -s -o /dev/null -w "%{{http_code}}" "$1" > "{opened}"\n')
+        browser.chmod(0o755)
+        serving = subprocess.Popen([command, "open", "--port", str(port)], cwd=home, env={**env, "BROWSER": str(browser)}, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
         try:
             expect("open shows a page", read("ideas/trial/", "keep teh exact"))
+            for _ in range(50):
+                if opened.is_file() and opened.read_text():
+                    break
+                time.sleep(0.2)
+            expect("the browser opens only once the site is ready", opened.is_file() and opened.read_text() == "200")
             expect("the header shows above the title", read("ideas/trial/", "practice · draft"))
             page.write_text(text + "\nadded while open\n- first item\n- second item\n")
             expect("an edit shows up while open", read("ideas/trial/", "added while open"))
