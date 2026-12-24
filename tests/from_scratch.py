@@ -301,6 +301,11 @@ def main():
             expect("an adopted project leaves the list", not call("/page?page=projects/README.md")["waiting"])
             (frob / "README.md").write_text("# Frob\n\nIt frobs faster.\n")
             seen = call("/page?page=projects/frob-tool.md")["project"]
+            (frob / "README.md").write_text("# Frob\n\n1. One:\n   ```bash\n   frob one\n   ```\n2. Two\n\n[one](#frob)\n\nIt frobs faster.\n")
+            seen = call("/page?page=projects/frob-tool.md")["project"]
+            shown = seen["readme"]
+            expect("code inside a numbered list is drawn right", ">frob one\n</code></pre>" in shown and shown.count("<ol") == 1, shown)
+            expect("headings can be linked to", '<h3 id="frob">' in shown, shown)
             expect("a changed README shows at once and is noticed", "faster" in seen["readme"] and seen["stale"], seen)
             r = run(command, "check")
             expect("check mentions it and still passes", r.returncode == 0 and "README changed" in r.stdout, r.stdout + r.stderr)

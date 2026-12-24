@@ -18,7 +18,7 @@ from datetime import date
 from pathlib import Path
 from urllib.parse import quote, unquote, urlsplit
 
-import markdown
+from markdown_it import MarkdownIt
 
 import ideas
 
@@ -222,11 +222,29 @@ def stale(project):
     return version(source) != str(project["head"]["readme"])
 
 
+def to_html(text):
+    """Markdown as GitHub reads it, with headings two levels down and named so that links to them work.
+
+    The site's own Markdown reader wants lists indented further than most READMEs do.
+    """
+    reader = MarkdownIt("commonmark").enable(["table", "strikethrough"])
+    tokens, used = reader.parse(text), {}
+    for n, token in enumerate(tokens):
+        if token.type in ("heading_open", "heading_close"):
+            token.tag = f"h{min(int(token.tag[1]) + 2, 6)}"
+        if token.type == "heading_open":
+            words = "".join(t.content for t in tokens[n + 1].children or [] if t.type in ("text", "code_inline"))
+            name = re.sub(r"[^\w\- ]", "", words.lower()).strip().replace(" ", "-")
+            used[name] = used.get(name, -1) + 1
+            token.attrSet("id", name + (f"-{used[name]}" if used[name] else ""))
+    return reader.renderer.render(tokens, reader.options, {})
+
+
 def draw(source, folder, address):
     """The README as HTML. The page keeps only plain elements of it: see pages.js."""
     text = source.read_text(encoding="utf-8", errors="replace")
     text = re.sub(r"\A---\n.*?\n---\n", "", text, flags=re.S)
-    made = markdown.markdown(text, extensions=["tables", "fenced_code", "toc", "ideas_lists"], extension_configs={"toc": {"baselevel": 3}})
+    made = to_html(text)
     root = folder.resolve()
 
     def link(match):
