@@ -176,7 +176,7 @@ def adopt(folder):
         found = projects.waiting(files())
         for item in found:
             print(f"{item['changed'] or '          '}  {item['folder']}")
-        print(f"\n{len(found)} projects have no page yet. To add one: ideas adopt FOLDER" if found else "Every project found has a page.")
+        print(f"\nProjects with no page yet: {len(found)}. To add one: ideas adopt FOLDER" if found else "Every project found has a page.")
         return 0
     before = ask.snapshot()
     try:

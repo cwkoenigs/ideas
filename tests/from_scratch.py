@@ -279,10 +279,15 @@ def main():
             (repo / "wiki/projects/README.md").write_text(f"---\nlook-in: [{work}]\n---\n\n# Projects\n\n<div id=\"project-list\"></div>\n")
             git("add", "-A")
             git("commit", "-qm", "look in")
+            # Copies and set-aside folders do not crowd the list.
+            run("git", "clone", "-q", frob, work / "frob-copy")
+            run("git", "clone", "-q", frob, work / "_archive" / "old")
+            shutil.copytree(frob, work / "no-remote-frob")
+            run("git", "-C", work / "no-remote-frob", "remote", "remove", "origin")
             untouched = snapshot(frob)
             given.unlink()
             r = run(command, "adopt")
-            expect("adopt alone lists projects and asks nothing", r.returncode == 0 and "Frob Tool" in r.stdout and not given.exists(), r.stdout + r.stderr)
+            expect("adopt alone lists projects and asks nothing", r.returncode == 0 and "Frob Tool" in r.stdout and "no page yet: 1." in r.stdout and not given.exists(), r.stdout + r.stderr)
             r = run(command, "adopt", frob)
             made = repo / "wiki/projects/frob-tool.md"
             body = made.read_text() if made.exists() else ""
