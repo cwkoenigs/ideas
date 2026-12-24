@@ -25,7 +25,7 @@ WIKI = REPO / "wiki"
 KINDS = {"ideas": ("philosophy", "practice"), "sources": ("source",), "projects": ("project",)}
 STATUSES = ("draft", "reviewed")
 POINTERS = {"sources": "sources", "led-to": "ideas", "ideas": "ideas"}
-PORT = 8790
+PORT = 8795
 
 
 class Stop(Exception):
