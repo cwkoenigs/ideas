@@ -1,8 +1,8 @@
-# Ideas wiki (first draft)
+# Ideas wiki
 
 What Clark believes, where each idea came from, and which project used it. Start from an idea, a source or a project: each page links to the others.
 
-Claude drafted these pages on 2026-12-24 from project conversations, the decisions in `kp` and `miki`, and the sources themselves. **Lines in quote blocks are Clark's own words, typos included.** Everything else is Claude's wording and waits for Clark's correction.
+Claude drafted these pages on 2026-12-24 from project conversations, the decisions in `kp` and `miki`, and the sources themselves. **Lines in quote blocks are Clark's own words, typos included.** Everything else is Claude's wording. Clark approved the draft.
 
 ## Ideas
 

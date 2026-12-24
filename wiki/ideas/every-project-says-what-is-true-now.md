@@ -1,6 +1,6 @@
 ---
 kind: philosophy
-status: draft
+status: reviewed
 sources: [adr-decision-log]
 used-in: [kp, miki]
 ---

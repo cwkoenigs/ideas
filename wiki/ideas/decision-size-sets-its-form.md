@@ -1,6 +1,6 @@
 ---
 kind: practice
-status: draft
+status: reviewed
 sources: [adr-templates]
 used-in: [kp, ds-skills]
 ---

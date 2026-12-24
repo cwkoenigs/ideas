@@ -1,6 +1,6 @@
 ---
 kind: philosophy
-status: draft
+status: reviewed
 sources: [agentic-architectures]
 used-in: [derp, miki, kp]
 ---

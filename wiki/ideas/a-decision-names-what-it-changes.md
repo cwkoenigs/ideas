@@ -1,6 +1,6 @@
 ---
 kind: practice
-status: draft
+status: reviewed
 sources: [graph-analysis-article, adr-tools, adr-decision-log]
 used-in: [kp, ds-skills]
 ---
