@@ -19,9 +19,9 @@ It came out of building kp on 2026-12-23. None of the five sources led to it. "W
 
 ## Where I used it
 
-- **kp:** ADR 009, a project has pointers for agents and no skill. ADR 010, kp fetches the skills and keeps them current. ADR 004, projects do not get a copy of the program.
-- **ds-skills:** the one home for the skills.
-- **miki:** ADR 001 says it about facts: one home for each, because copies had drifted apart.
+- **[kp](../projects/kp.md):** ADR 009, a project has pointers for agents and no skill. ADR 010, kp fetches the skills and keeps them current. ADR 004, projects do not get a copy of the program.
+- **[ds-skills](../projects/ds-skills.md):** the one home for the skills.
+- **[miki](../projects/miki.md):** ADR 001 says it about facts: one home for each, because copies had drifted apart.
 
 ## What changed my mind
 

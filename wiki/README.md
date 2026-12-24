@@ -8,11 +8,11 @@ Claude drafted these pages on 2026-12-24 from project conversations, the decisio
 
 | Idea | In one line | Sources | Used in |
 |---|---|---|---|
-| [Every project says what is true now](ideas/every-project-says-what-is-true-now.md) | Curate the project itself, so nobody has to work out what still holds. | [decision log](sources/adr-decision-log.md) | kp, miki |
-| [The size of a decision sets its form](ideas/decision-size-sets-its-form.md) | Big decisions get full reasoning. Small ones are data. | [ADR templates](sources/adr-templates.md) | kp, ds-skills |
-| [A decision names what it changes](ideas/a-decision-names-what-it-changes.md) | A written link makes the history easy to follow. | [graph article](sources/graph-analysis-article.md), [ADR tools](sources/adr-tools.md) | kp, ds-skills |
-| [The code is the pattern, the model is one step](ideas/code-is-the-pattern.md) | Code runs the process and calls a model only for judgment. | [agentic architectures](sources/agentic-architectures.md) | derp, miki, kp |
-| [Point to it, don't copy it](ideas/point-dont-copy.md) | Copied instructions drift, so projects carry pointers. | none of the five | kp, ds-skills, miki |
+| [Every project says what is true now](ideas/every-project-says-what-is-true-now.md) | Curate the project itself, so nobody has to work out what still holds. | [decision log](sources/adr-decision-log.md) | [kp](projects/kp.md), [miki](projects/miki.md) |
+| [The size of a decision sets its form](ideas/decision-size-sets-its-form.md) | Big decisions get full reasoning. Small ones are data. | [ADR templates](sources/adr-templates.md) | [kp](projects/kp.md), [ds-skills](projects/ds-skills.md) |
+| [A decision names what it changes](ideas/a-decision-names-what-it-changes.md) | A written link makes the history easy to follow. | [graph article](sources/graph-analysis-article.md), [ADR tools](sources/adr-tools.md) | [kp](projects/kp.md), [ds-skills](projects/ds-skills.md) |
+| [The code is the pattern, the model is one step](ideas/code-is-the-pattern.md) | Code runs the process and calls a model only for judgment. | [agentic architectures](sources/agentic-architectures.md) | [derp](projects/derp.md), [miki](projects/miki.md), [kp](projects/kp.md) |
+| [Point to it, don't copy it](ideas/point-dont-copy.md) | Copied instructions drift, so projects carry pointers. | none of the five | [kp](projects/kp.md), [ds-skills](projects/ds-skills.md), [miki](projects/miki.md) |
 
 ## Sources
 
@@ -26,9 +26,12 @@ These are the links Clark brought to the ADR work, grouped into five.
 | [Architecture decision log](sources/adr-decision-log.md) | Led to kp's history page. |
 | [ADR templates](sources/adr-templates.md) | Led to kp's two kinds of decision. |
 
-## Project
+## Projects
 
 - [kp](projects/kp.md)
+- [ds-skills](projects/ds-skills.md)
+- [miki](projects/miki.md)
+- [derp](projects/derp.md)
 
 ## Questions for Clark
 

@@ -27,8 +27,8 @@ Clark raised lineage in the words above on the evening of 2026-12-23.
 
 ## Where I used it
 
-- **kp:** a decision can carry `changes: [6]`. The model still checks every new decision without seeing that line, and `docs/now.md` says where the two differ. This is ADR 015, which is still marked **proposed**.
-- **ds-skills:** the `kp-changes` skill tells an agent to fill in `changes`.
+- **[kp](../projects/kp.md):** a decision can carry `changes: [6]`. The model still checks every new decision without seeing that line, and `docs/now.md` says where the two differ. This is ADR 015, which is still marked **proposed**.
+- **[ds-skills](../projects/ds-skills.md):** the `kp-changes` skill tells an agent to fill in `changes`.
 
 ## What changed my mind
 

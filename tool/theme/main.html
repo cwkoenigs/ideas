@@ -4,7 +4,7 @@
 {% set head = page.meta or {} %}
 {% if head.kind %}
 <p class="revision">
-{{ head.kind }}{% if head.status %} · {{ head.status }}{% endif %}{% if head.raised %} · raised {{ head.raised }}{% endif %}{% if head["used-in"] %} · used in {{ head["used-in"] | join(", ") }}{% endif %}
+{{ head.kind }}{% if head.status %} · {{ head.status }}{% endif %}{% if head.raised %} · raised {{ head.raised }}{% endif %}{% if head["used-in"] %} · used in {% for name in head["used-in"] %}<a href="../../projects/{{ name }}/">{{ name }}</a>{% if not loop.last %}, {% endif %}{% endfor %}{% endif %}
 {% for link in head.urls or [head.url or head.repo] %}{% if link %}<br><a href="{{ link }}">{{ link }}</a>{% endif %}{% endfor %}
 </p>
 {% endif %}

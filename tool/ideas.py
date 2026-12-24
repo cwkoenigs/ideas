@@ -26,7 +26,7 @@ REPO = Path(__file__).resolve().parent.parent
 WIKI = REPO / "wiki"
 KINDS = {"ideas": ("philosophy", "practice"), "sources": ("source",), "projects": ("project",)}
 STATUSES = ("draft", "reviewed")
-POINTERS = {"sources": "sources", "led-to": "ideas", "ideas": "ideas"}
+POINTERS = {"sources": "sources", "led-to": "ideas", "ideas": "ideas", "used-in": "projects"}
 PORT = 8795
 
 

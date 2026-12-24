@@ -27,9 +27,9 @@ The [agentic architectures](../sources/agentic-architectures.md) repo came a day
 
 ## Where I used it
 
-- **derp:** the idea as a skill. `miki-from-scratch` and `ship-miki` were the first patterns built with it.
-- **miki:** ADR 004, "Plain code first, a model last".
-- **kp:** ADR 001, "The model notices; the code keeps the record". Under ADR 007, nothing is sent to a model without a yes.
+- **[derp](../projects/derp.md):** the idea as a skill. `miki-from-scratch` and `ship-miki` were the first patterns built with it.
+- **[miki](../projects/miki.md):** ADR 004, "Plain code first, a model last".
+- **[kp](../projects/kp.md):** ADR 001, "The model notices; the code keeps the record". Under ADR 007, nothing is sent to a model without a yes.
 
 ## What changed my mind
 

@@ -27,8 +27,8 @@ The [decision log page](../sources/adr-decision-log.md) came a day later. It did
 
 ## Where I used it
 
-- **kp:** `kp curate` writes `docs/now.md`, which has only what holds today. This is kp's first decision (ADR 001).
-- **miki:** ADR 001, "One home for each fact", is a close relative. A fact is written once, in the project's own `docs/`, and everything after that is a copy or a checked judgment.
+- **[kp](../projects/kp.md):** `kp curate` writes `docs/now.md`, which has only what holds today. This is kp's first decision (ADR 001).
+- **[miki](../projects/miki.md):** ADR 001, "One home for each fact", is a close relative. A fact is written once, in the project's own `docs/`, and everything after that is a copy or a checked judgment.
 
 ## What changed my mind
 

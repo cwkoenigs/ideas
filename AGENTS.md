@@ -18,7 +18,7 @@ You write the pages, one at a time, when Clark asks. The tool only shows and che
 | `wiki/sources/` | `kind: source`, `url` or `urls`, `raised`, `led-to`, `used-in` | Why it came up, what we did with it |
 | `wiki/projects/` | `kind: project`, `repo`, `ideas` | What it is, which ideas it uses |
 
-`sources`, `led-to` and `ideas` hold page names without `.md`. Copy the shape of a page already in the folder. Set `status: reviewed` only when Clark says the page is right.
+`sources`, `led-to`, `ideas` and `used-in` hold page names without `.md`. A project named in `used-in` needs a page in `wiki/projects/`, however short, and its name links there. Copy the shape of a page already in the folder. Set `status: reviewed` only when Clark says the page is right.
 
 ## Each change
 

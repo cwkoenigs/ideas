@@ -27,8 +27,8 @@ Later that evening Clark took it further, about the small ones:
 
 ## Where I used it
 
-- **kp:** ADR 012 sets two kinds, `architecture` and `choice`. ADR 016 lets a choice be data, such as `tables: pandas`, plus one line of why. Code can then spot a clash between two values without a model.
-- **ds-skills:** holds the two forms, `architecture.md` and `choice.md`, in the `kp-changes` skill (on a branch, not merged yet).
+- **[kp](../projects/kp.md):** ADR 012 sets two kinds, `architecture` and `choice`. ADR 016 lets a choice be data, such as `tables: pandas`, plus one line of why. Code can then spot a clash between two values without a model.
+- **[ds-skills](../projects/ds-skills.md):** holds the two forms, `architecture.md` and `choice.md`, in the `kp-changes` skill (on a branch, not merged yet).
 
 ## What changed my mind
 
