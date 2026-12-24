@@ -1,0 +1,173 @@
+"""Install and use the wiki in a clean place: a copy of this folder and an empty home.
+
+Your real command, pages and settings are not touched. Exit codes: 0 passed, 1 failed.
+"""
+
+import os
+import shutil
+import socket
+import subprocess
+import sys
+import tempfile
+import time
+import urllib.request
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parent.parent
+FAILED = []
+
+
+def expect(what, ok, detail=""):
+    print(("ok    " if ok else "FAIL  ") + what)
+    if not ok:
+        FAILED.append(what)
+        print(detail)
+
+
+def snapshot(*folders):
+    return {
+        str(p): (p.stat().st_mtime_ns, p.read_bytes())
+        for folder in folders for p in sorted(folder.rglob("*"))
+        if p.is_file() and not {".git", ".site", ".cache", "__pycache__"} & set(p.parts)
+    }
+
+
+def main():
+    with tempfile.TemporaryDirectory() as folder:
+        root = Path(folder).resolve()
+        home, repo = root / "home", root / "my ideas"  # a space in the path must work
+        home.mkdir()
+        shutil.copytree(REPO, repo, ignore=shutil.ignore_patterns(".git", ".site", ".cache", "__pycache__"))
+        cache = subprocess.run(["uv", "cache", "dir"], capture_output=True, text=True, check=True).stdout.strip()
+        pythons = subprocess.run(["uv", "python", "dir"], capture_output=True, text=True, check=True).stdout.strip()
+        # The real home's ~/.local/bin is left off, so an installed `ideas` cannot get in the way.
+        real = str(Path.home() / ".local/bin")
+        tools = root / "tools"
+        tools.mkdir()
+        (tools / "uv").symlink_to(shutil.which("uv"))
+        path = os.pathsep.join([str(tools), *(p for p in os.environ["PATH"].split(os.pathsep) if p != real)])
+        env = {**os.environ, "HOME": str(home), "PATH": path, "UV_CACHE_DIR": cache, "UV_PYTHON_INSTALL_DIR": pythons}
+        command = home / ".local/bin/ideas"
+
+        def run(*args, **more):
+            return subprocess.run([str(a) for a in args], cwd=repo, env={**env, **more}, capture_output=True, text=True, check=False)
+
+        def git(*args):
+            return run("git", "-c", "user.name=Test", "-c", "user.email=test@example.invalid", *args)
+
+        # Install
+        command.parent.mkdir(parents=True)
+        command.write_text("#!/bin/sh\necho mine\n")
+        r = run(repo / "install")
+        expect("another program called ideas is not replaced", r.returncode == 2 and "mine" in command.read_text(), r.stdout + r.stderr)
+        command.unlink()
+        (tools / "ideas").write_text("#!/bin/sh\n")
+        (tools / "ideas").chmod(0o755)
+        r = run(repo / "install")
+        expect("one elsewhere on the PATH is not hidden", r.returncode == 2 and not command.exists(), r.stdout + r.stderr)
+        (tools / "ideas").unlink()
+        r = run(repo / "install")
+        expect("installs", r.returncode == 0 and command.is_file(), r.stdout + r.stderr)
+        expect("adds the PATH line once", (home / ".zshrc").read_text().count(".local/bin") == 1)
+        before = snapshot(command.parent, repo, home / ".local/share/ideas-wiki")
+        profile = (home / ".zshrc").read_bytes()
+        r = run(repo / "install")
+        after = snapshot(command.parent, repo, home / ".local/share/ideas-wiki")
+        same = {k: v for k, v in before.items() if not k.endswith("/lock")} == {k: v for k, v in after.items() if not k.endswith("/lock")}
+        expect("a second install changes nothing", r.returncode == 0 and "Nothing changed" in r.stdout and same and profile == (home / ".zshrc").read_bytes(), r.stdout + r.stderr)
+
+        # A broken update leaves the old command alone
+        needs = repo / "tool/requirements.txt"
+        good, old = needs.read_text(), command.read_text()
+        needs.write_text(good + "no-such-package-for-ideas==0.0.1\n")
+        r = run(repo / "install")
+        expect("a failed update keeps the old command", r.returncode == 2 and command.read_text() == old, r.stdout + r.stderr)
+        r = run(command)
+        expect("an update that needs installing says so", r.returncode == 2 and "install" in r.stderr, r.stdout + r.stderr)
+        needs.write_text(good)
+
+        # A second copy does not take the command over
+        other = root / "second"
+        shutil.copytree(repo, other)
+        r = run(other / "install")
+        expect("a second copy does not take the command", r.returncode == 2 and command.read_text() == old, r.stdout + r.stderr)
+
+        # Use
+        pages = snapshot(repo / "wiki")
+        r = run(command)
+        expect("plain ideas lists the wiki", r.returncode == 0 and "sources" in r.stdout, r.stdout + r.stderr)
+        r = run(command, "check")
+        expect("check works before the first commit", r.returncode == 0 and "nothing is committed" in r.stdout, r.stdout + r.stderr)
+        git("init", "-q")
+        git("add", "-A")
+        r = git("commit", "-qm", "start")
+        expect("commits", r.returncode == 0, r.stderr)
+        r = run(command, "check")
+        again = run(command, "check")
+        expect("check passes twice", r.returncode == again.returncode == 0 and r.stdout == again.stdout, r.stdout + r.stderr)
+        expect("no command changed a page", pages == snapshot(repo / "wiki"))
+        expect("nothing is left to commit", not git("status", "--porcelain").stdout)
+
+        # Mistakes are caught. The page is made here, so the test does not depend on the real pages.
+        page = repo / "wiki/ideas/trial.md"
+        text = "---\nkind: practice\nstatus: draft\nsources: []\n---\n\n# Trial\n\n> keep teh exact\n> words\n"
+        page.write_text(text)
+        r = run(command, "check")
+        expect("a new quote is listed", r.returncode == 0 and "New quote" in r.stdout, r.stdout + r.stderr)
+        git("add", "-A")
+        git("commit", "-qm", "trial")
+        for what, changed, code, says in [
+            ("a reworded quote", text.replace("teh", "the"), 1, "a quote changed"),
+            ("a rewrapped quote is fine and", text.replace("exact\n> words", "exact words"), 0, "nothing to fix"),
+            ("a broken link", text + "\n[x](nowhere.md)\n", 1, "trial.md:"),
+            ("a source with no page", text.replace("[]", "[nowhere]"), 1, "nowhere"),
+            ("a missing header", "# Trial\n\n> keep teh exact words\n", 1, "no header"),
+        ]:
+            page.write_text(changed)
+            r = run(command, "check")
+            expect(f"{what} gives {code}", r.returncode == code and says in r.stdout, r.stdout + r.stderr)
+        page.write_text(text)
+
+        # Open
+        with socket.socket() as s:
+            s.bind(("127.0.0.1", 0))
+            port = s.getsockname()[1]
+        address = f"http://127.0.0.1:{port}/"
+
+        def read(where, want):
+            for _ in range(50):
+                try:
+                    body = urllib.request.urlopen(address + where, timeout=2).read().decode()
+                    if want in body:
+                        return True
+                except OSError:
+                    pass
+                time.sleep(0.2)
+            return False
+
+        serving = subprocess.Popen([command, "open", "--no-browser", "--port", str(port)], cwd=home, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+        try:
+            expect("open shows a page", read("ideas/trial/", "keep teh exact"))
+            expect("the header shows above the title", read("ideas/trial/", "practice · draft"))
+            page.write_text(text + "\nadded while open\n- first item\n- second item\n")
+            expect("an edit shows up while open", read("ideas/trial/", "added while open"))
+            expect("a list right under a line shows as a list", read("ideas/trial/", "<li>second item</li>"))
+            r = run(command, "check")
+            expect("check works while open, and open survives it", r.returncode == 0 and read("ideas/trial/", "second item"), r.stdout + r.stderr)
+            r = run(command, "open", "--no-browser", "--port", port)
+            expect("opening twice reuses the first", r.returncode == 0 and "Already open" in r.stdout, r.stdout + r.stderr)
+        finally:
+            os.killpg(serving.pid, 15)
+            serving.wait()
+
+        # Remove
+        r = run(repo / "install", "--remove")
+        expect("remove takes the command and leaves the pages", r.returncode == 0 and not command.exists() and page.is_file(), r.stdout + r.stderr)
+        r = run(repo / "install", "--remove")
+        expect("removing twice is fine", r.returncode == 0, r.stdout + r.stderr)
+    print(f"\n{len(FAILED)} failed." if FAILED else "\nAll passed.")
+    return 1 if FAILED else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

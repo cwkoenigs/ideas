@@ -1,0 +1,42 @@
+# The site is drawn straight from the files in wiki/. The menu follows its folders.
+[project]
+site_name = "Ideas"
+site_description = "Ideas, where they came from, and which project used them."
+docs_dir = "wiki"
+site_dir = ".site"
+extra_css = ["static/style.css"]
+
+[project.extra.status]
+draft = "Draft"
+reviewed = "Reviewed"
+
+[project.markdown_extensions]
+attr_list = {}
+tables = {}
+toc = { permalink = true }
+pymdownx.superfences = {}
+pymdownx.highlight = {}
+ideas_lists = {}
+
+[project.theme]
+variant = "modern"
+custom_dir = "tool/theme"
+font = false
+icon.logo = "lucide/lightbulb"
+features = ["navigation.sections", "navigation.top", "navigation.footer", "search.highlight", "content.code.copy", "toc.follow"]
+
+[[project.theme.palette]]
+primary = "black"
+accent = "black"
+scheme = "default"
+media = "(prefers-color-scheme: light)"
+toggle.icon = "lucide/sun"
+toggle.name = "Switch to dark mode"
+
+[[project.theme.palette]]
+primary = "black"
+accent = "black"
+scheme = "slate"
+media = "(prefers-color-scheme: dark)"
+toggle.icon = "lucide/moon"
+toggle.name = "Switch to light mode"

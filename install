@@ -1,0 +1,14 @@
+#!/bin/sh
+# Install the `ideas` command, or take it off with --remove. Safe to run again.
+set -eu
+umask 022
+unset PYTHONPATH PYTHONHOME VIRTUAL_ENV GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE
+IDEAS_CALLER_PATH="$PATH"
+export IDEAS_CALLER_PATH
+PATH="$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"
+export PATH
+CDPATH='' cd "$(dirname "$0")"
+for tool in git uv; do
+    command -v "$tool" >/dev/null || { echo "Missing $tool. Install it and run this again. Nothing changed." >&2; exit 2; }
+done
+exec uv --no-config run --quiet --no-project --python 3.12 python -IB tool/install.py "$@"
