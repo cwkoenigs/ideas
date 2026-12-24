@@ -7,10 +7,19 @@ What Clark believes, where each idea came from, and which project used it. The p
 ```sh
 ./install       # once; needs git and uv
 ideas open      # read it in the browser, and ask Claude there to change it
+ideas adopt     # projects that have no page yet
 ideas check     # broken links, bad headers, quotes that changed since the last commit
 ```
 
-`ideas` alone lists what is here. No command calls a model by itself. Only a message you send in the panel does.
+`ideas` alone lists what is here. Only `ideas adopt FOLDER` and requests you make in the open wiki call a model.
+
+## Projects
+
+`ideas adopt ~/dev/some-project`, or **Adopt** on the Projects page, makes a page for a project. Claude writes a short overview from its README, in one request.
+
+- The README is never copied. The wiki reads it from the project's folder each time, so on a computer without that folder you see only the overview and the link.
+- If the README changes later, the page says so and offers to refresh the overview.
+- The project's folder is only read. Where to look for projects is `look-in` at the top of `wiki/projects/README.md`.
 
 ## Change it
 

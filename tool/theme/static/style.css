@@ -75,3 +75,24 @@ body[data-md-color-scheme=slate]{
 #ask .ask-run code{width:100%;font:.68rem/1.5 var(--md-code-font-family);overflow-wrap:anywhere}
 #ask .ask-run button:first-of-type{background:var(--ink);color:var(--paper)}
 .md-status--reviewed{display:none}
+
+/* Projects: the side box, the README and the list */
+.wiki-box{float:right;clear:right;width:14rem;margin:.2rem 0 1rem 1.2rem;padding:.7rem .8rem;border:1px solid var(--line);background:var(--subtle);font-size:.7rem;line-height:1.5}
+.md-content .md-typeset .wiki-box dl{margin:.4rem 0 0}
+.md-content .md-typeset .wiki-box dt{font-weight:650;margin-top:.5rem}
+.md-content .md-typeset .wiki-box dd{margin:0;overflow-wrap:anywhere}
+.md-content .md-typeset .wiki-box ul{margin:0;list-style:none}
+.md-content .md-typeset .wiki-box li{margin:0 0 .2rem}
+.md-typeset .wiki-quiet{color:var(--quiet);font-size:.68rem}
+.md-typeset :is(.wiki-box,.wiki-list,td) span.wiki-quiet{display:block}
+.md-typeset :is(.wiki-box,.wiki-note,#project-list) button{display:inline-block;border:1px solid var(--quiet);border-radius:.35rem;padding:.1rem .5rem;margin:.15rem 0;cursor:pointer;font-size:.68rem;font-weight:550}
+.md-typeset :is(.wiki-box,.wiki-note,#project-list) button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.md-typeset .wiki-note{border-left:3px solid var(--ink);padding-left:.7rem}
+.md-typeset .wiki-readme{clear:both;border:1px solid var(--line);border-radius:.4rem;padding:.3rem 1rem;overflow-x:auto}
+.md-typeset .wiki-readme img{max-width:100%}
+.md-content .md-typeset .wiki-readme h3{font-size:1.15rem}
+.md-content .md-typeset .wiki-readme h4{font-size:.95rem}
+.md-typeset .wiki-letters a{margin-right:.7rem;font-weight:650}
+@media(max-width:44em){.wiki-box{float:none;width:auto;margin:.6rem 0 1rem}}
+.wiki-box~blockquote{overflow:hidden}
+.md-typeset .wiki-box~:is(.md-typeset__scrollwrap,table){clear:right}

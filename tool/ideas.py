@@ -1,7 +1,11 @@
-"""Show and check the wiki. Only a request typed in the Ask Claude panel calls a model.
+"""Show and check the wiki. Only `ideas adopt FOLDER` and requests made in the open wiki call a model.
 
   ideas         what is in the wiki
   ideas open    read it in the browser, and ask Claude there to change it
+  ideas adopt   list projects that have no page yet; free
+  ideas adopt FOLDER
+                write or refresh a project's page from its README: one model
+                request, usually a few cents, and it saves the change to Git
   ideas check   look for broken links, bad headers and quotes that changed
 
 Exit codes: 0 fine, 1 something in the wiki needs fixing, 2 the command could not run.
@@ -65,7 +69,7 @@ def header_problems(pages):
     problems = []
     for name, text in pages.items():
         folder = name.partition("/")[0]
-        if folder not in KINDS:
+        if folder not in KINDS or name.endswith("/README.md"):
             continue
         try:
             head = header(text)
@@ -121,10 +125,10 @@ def zensical(*args, **options):
 def summary():
     pages = files()
     for folder in KINDS:
-        names = [n for n in pages if n.startswith(folder + "/")]
+        names = [n for n in pages if n.startswith(folder + "/") and not n.endswith("/README.md")]
         drafts = sum((header(pages[n]) or {}).get("status") == "draft" for n in names)
         print(f"{folder:<9} {len(names):>3}" + (f"  ({drafts} still a draft)" if drafts else ""))
-    print(f"\nPages: {WIKI}\nideas open    read it in the browser\nideas check   links, headers and quotes")
+    print(f"\nPages: {WIKI}\nideas open    read it in the browser\nideas adopt   projects with no page yet\nideas check   links, headers and quotes")
     return 0
 
 
@@ -155,8 +159,36 @@ def check():
         print("Quotes not compared: nothing is committed yet.")
     for name, q in added:
         print(f'New quote, compare it with the original: {name}: "{q}"')
+    import projects
+
+    for name, project in projects.adopted(pages).items():
+        if projects.stale(project):
+            print(f"{name}: the README changed after its overview was written. To refresh it: ideas adopt {project['head']['folder']}")
     print(f"{len(pages)} pages, {len(found)} to fix." if found else f"{len(pages)} pages, nothing to fix.")
     return 1 if found else 0
+
+
+def adopt(folder):
+    import ask
+    import projects
+
+    if not folder:
+        found = projects.waiting(files())
+        for item in found:
+            print(f"{item['changed'] or '          '}  {item['folder']}")
+        print(f"\n{len(found)} projects have no page yet. To add one: ideas adopt FOLDER" if found else "Every project found has a page.")
+        return 0
+    before = ask.snapshot()
+    try:
+        name = projects.adopt(folder, ask.once)
+    except ValueError as exc:
+        raise Stop(str(exc)) from None
+    if ask.snapshot() == before:
+        print(f"Nothing changed in {name}.")
+        return 0
+    wrong = ask.commit([f"wiki/{name}"], f"Adopt {name.removeprefix('projects/').removesuffix('.md')}")
+    print(f"Wrote {WIKI / name}" + (f"\nGit could not commit it: {wrong}" if wrong else ""))
+    return 0
 
 
 def running(port):
@@ -226,6 +258,8 @@ def main(argv=None):
     opening = commands.add_parser("open", help="read the wiki in the browser")
     opening.add_argument("--port", type=int, default=PORT)
     opening.add_argument("--no-browser", action="store_true", help="only print the address")
+    adopting = commands.add_parser("adopt", help="list projects with no page, or write one for a folder")
+    adopting.add_argument("folder", nargs="?", help="the project's folder")
     commands.add_parser("check", help="look for broken links, bad headers and changed quotes")
     args = parser.parse_args(argv)
     try:
@@ -233,6 +267,8 @@ def main(argv=None):
             raise Stop(f"The tool changed since it was installed. Run {REPO / 'install'} once.")
         if args.command == "open":
             return show(args.port, not args.no_browser)
+        if args.command == "adopt":
+            return adopt(args.folder)
         return check() if args.command == "check" else summary()
     except (Stop, OSError) as exc:
         print(exc, file=sys.stderr)

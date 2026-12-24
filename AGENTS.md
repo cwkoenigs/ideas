@@ -16,9 +16,11 @@ You write the pages, one at a time, when Clark asks. The tool only shows and che
 |---|---|---|
 | `wiki/ideas/` | `kind: philosophy` or `practice`, `status: draft` or `reviewed`, `sources`, `used-in` | What I believe, Where it came from, Where I used it, What changed my mind |
 | `wiki/sources/` | `kind: source`, `url` or `urls`, `raised`, `led-to`, `used-in` | Why it came up, what we did with it |
-| `wiki/projects/` | `kind: project`, `repo`, `ideas`, and `command` if it has one | What it is, which ideas it uses |
+| `wiki/projects/` | `kind: project`, `folder`, `repo`, `readme`, `ideas`, and `command` if it has one | One line on what it is, Overview, which ideas it uses |
 
 `sources`, `led-to`, `ideas` and `used-in` hold page names without `.md`. A project named in `used-in` needs a page in `wiki/projects/`, however short, and its name links there. Copy the shape of a page already in the folder. Set `status: reviewed` only when Clark says the page is right.
+
+`ideas adopt FOLDER` writes `folder`, `repo`, `readme` and the Overview section of a project page. Don't edit those by hand, and never copy a README into the wiki: the page shows it live. The list on `wiki/projects/README.md` is drawn from the pages.
 
 The Ask Claude panel can run `ideas` and every `command` named on a project page. Add a `command` only when Clark asks.
 

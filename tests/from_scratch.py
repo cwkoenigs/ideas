@@ -21,6 +21,10 @@ FAKE_CLAUDE = """#!PYTHON
 import json, sys
 from pathlib import Path
 told = sys.stdin.read()
+if "--json-schema" in sys.argv:
+    Path("GIVEN").write_text(" ".join(sys.argv) + told)
+    print(json.dumps({"structured_output": {"summary": "A tool for frobs.", "overview": "> It <b>frobs</b>. Run frob."}}))
+    raise SystemExit
 if "--resume" not in sys.argv:
     Path("GIVEN").write_text(" ".join(sys.argv) + told)
 if "The panel ran" in told or "was not run" in told:
@@ -264,6 +268,50 @@ def main():
             for bad in ("RUN: rm -rf x", "RUN: trialtool x && rm y", "RUN: trialtool x IN: /no/such/folder"):
                 state = ask(bad)
                 expect(f"refused: {bad[5:]}", not state["run"] and "was not run" in given.read_text(), state)
+
+            # Projects
+            work = home / "dev"
+            frob = work / "Frob Tool"
+            (frob / "docs").mkdir(parents=True)
+            (frob / "README.md").write_text("# Frob\n\nIt frobs live.\n\n[guide](docs/guide.md) ![x](../../../etc/passwd)\n")
+            for args in (["init", "-q"], ["remote", "add", "origin", "https://me:secret@github.com/me/frob.git"], ["add", "-A"], ["commit", "-qm", "first"]):
+                run("git", "-C", frob, "-c", "user.name=T", "-c", "user.email=t@example.invalid", *args)
+            (repo / "wiki/projects/README.md").write_text(f"---\nlook-in: [{work}]\n---\n\n# Projects\n\n<div id=\"project-list\"></div>\n")
+            git("add", "-A")
+            git("commit", "-qm", "look in")
+            untouched = snapshot(frob)
+            given.unlink()
+            r = run(command, "adopt")
+            expect("adopt alone lists projects and asks nothing", r.returncode == 0 and "Frob Tool" in r.stdout and not given.exists(), r.stdout + r.stderr)
+            r = run(command, "adopt", frob)
+            made = repo / "wiki/projects/frob-tool.md"
+            body = made.read_text() if made.exists() else ""
+            expect("adopt writes a page and commits it", r.returncode == 0 and "A tool for frobs." in body and clean(), r.stdout + r.stderr + body)
+            expect("no login, HTML or false quote gets in", "secret" not in body and "<b>" not in body and "\n>" not in body, body)
+            told = given.read_text()
+            expect("the overview request has no tools", "--tools  " in told and "It frobs live" in told, told)
+            seen = call("/page?page=projects/frob-tool.md")["project"]
+            expect("the README is shown live, with its links", "It frobs live" in seen["readme"] and "github.com/me/frob/blob/HEAD/docs/guide.md" in seen["readme"], seen)
+            expect("nothing outside the project is shown", 'src=""' in seen["readme"], seen)
+            expect("an adopted project leaves the list", not call("/page?page=projects/README.md")["waiting"])
+            (frob / "README.md").write_text("# Frob\n\nIt frobs faster.\n")
+            seen = call("/page?page=projects/frob-tool.md")["project"]
+            expect("a changed README shows at once and is noticed", "faster" in seen["readme"] and seen["stale"], seen)
+            r = run(command, "check")
+            expect("check mentions it and still passes", r.returncode == 0 and "README changed" in r.stdout, r.stdout + r.stderr)
+            made.write_text(made.read_text() + "\n## My notes\n\nkeep me\n")
+            git("add", "-A")
+            git("commit", "-qm", "notes")
+            state = call("/adopt", {"folder": seen["folder"]})
+            while state.get("busy"):
+                time.sleep(0.2)
+                state = call("/state")
+            body = made.read_text()
+            expect("refreshing keeps the rest of the page", "keep me" in body and body.count("## Overview") == 1 and clean(), state)
+            expect("and the page is current again", not call("/page?page=projects/frob-tool.md")["project"]["stale"])
+            expect("only listed folders can be adopted from the page", "code" in call("/adopt", {"folder": str(home)}))
+            (frob / "README.md").write_text("# Frob\n\nIt frobs live.\n\n[guide](docs/guide.md) ![x](../../../etc/passwd)\n")
+            expect("the project's own files were only read", {k: v[1] for k, v in untouched.items()} == {k: v[1] for k, v in snapshot(frob).items()})
             call("/right", {"page": "ideas/trial.md"})
             expect("a page is marked right without a model", "status: reviewed" in page.read_text() and clean())
 

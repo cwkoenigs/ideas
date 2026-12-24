@@ -5,7 +5,7 @@ changed, checks links, headers and quotes, commits, and can undo. A change with 
 committed until the owner says to keep it.
 
 Claude runs a command by asking for it. Only `ideas` and the commands named on project pages count.
-Help text and `ideas check` run at once. Anything else may cost money or change a project, so the
+Help text and free `ideas` commands run at once. Anything else may cost money or change a project, so the
 owner sees the exact command and presses Run. Its output goes back to Claude, which carries on.
 """
 
@@ -16,12 +16,15 @@ import shlex
 import shutil
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from urllib.parse import unquote
 
 import ideas
+import projects
 
 LIMIT = 600  # seconds for one request
 RUN_LIMIT = 3600  # seconds for one command
@@ -32,8 +35,8 @@ The panel checks and commits your edits, so skip those steps.
 
 You can run the owner's commands. Their help text is below. To run one, end your reply with one line in this form:
 RUN: kp curate IN: ~/dev/some-project
-Leave out IN: for this wiki's folder. Ask for one command at a time, with no pipes or other shell syntax. Help and
-`ideas check` run at once. For anything else the owner sees the exact line and presses Run, so say first what it does and
+Leave out IN: for this wiki's folder. Ask for one command at a time, with no pipes or other shell syntax. Help,
+`ideas check` and `ideas adopt` without a folder run at once. For anything else the owner sees the exact line and presses Run, so say first what it does and
 whether it costs money. That press is their yes to that command, so include a flag such as --yes if the command would
 otherwise stop to ask: nobody can type into it. If the help has a way to see the cost first, such as --dry-run, offer that. You then get its output. If you don't know the folder, ask. Use only
 commands and options the help shows; when unsure, run `<command> <subcommand> --help` first.
@@ -92,10 +95,36 @@ def wanted(reply):
         raise ValueError("the wiki is already open")
     if not folder.is_dir():
         raise ValueError(f"there is no folder {folder}")
-    free = words in (["ideas"], ["ideas", "check"]) or bool(re.fullmatch(r"[a-z][a-z0-9-]*( [a-z][a-z0-9-]*){0,2} --help", " ".join(words)))
+    free = words in (["ideas"], ["ideas", "check"], ["ideas", "adopt"]) or bool(re.fullmatch(r"[a-z][a-z0-9-]*( [a-z][a-z0-9-]*){0,2} --help", " ".join(words)))
     shown = shlex.join(words) + ("" if folder == ideas.REPO else f"  in {folder}")
     text = (reply[: match.start()] + reply[match.end() :]).strip()
     return text, {"words": words, "folder": folder, "free": free, "shown": shown}
+
+
+def once(prompt, schema):
+    """One question to Claude with no tools at all. Returns its answer as data."""
+    if not claude():
+        raise ValueError("Claude Code is not installed on this computer.")
+    command = [
+        claude(), "-p", "--output-format", "json", "--model", os.environ.get("IDEAS_MODEL", "sonnet"), "--restricted",
+        "--strict-mcp-config", "--tools", "", "--no-session-persistence", "--json-schema", json.dumps(schema),
+    ]  # fmt: skip
+    # From an empty folder, so that no project's own instructions are read.
+    with tempfile.TemporaryDirectory() as folder:
+        try:
+            done = subprocess.run(command, input=prompt, cwd=folder, env=outside(), capture_output=True, text=True, timeout=LIMIT, check=False)
+        except subprocess.TimeoutExpired:
+            raise ValueError("Claude took more than 10 minutes.") from None
+    try:
+        result = json.loads(done.stdout)
+    except ValueError:
+        raise ValueError(f"Claude Code could not answer: {(done.stderr or done.stdout).strip()[-400:]}") from None
+    if result.get("is_error"):
+        raise ValueError(f"Claude Code could not answer: {result.get('result')}")
+    answer = result.get("structured_output")
+    if not isinstance(answer, dict) or not set(schema["required"]) <= answer.keys():
+        raise ValueError("Claude did not answer in the form that was asked for.")
+    return answer
 
 
 def snapshot():
@@ -176,6 +205,16 @@ class Panel:
         if self.waiting:
             self.note(f"Not run: {self.waiting['shown']}")
             self.waiting = None
+
+    def adopt(self, folder):
+        """Adopt or refresh a project from its button. The click is the owner's yes to one request."""
+        self.begin(self.write_project, folder)
+        self.note(f"Adopt {folder}", "you")
+
+    def write_project(self, folder):
+        began, before, old = time.time(), snapshot(), set(ideas.problems(ideas.files()))
+        projects.adopt(folder, once)
+        self.finish(f"Adopt {Path(folder).name}", before, old, f"{round(time.time() - began)} seconds")
 
     def work(self, page, title, message):
         """Claude's turn, then any free command it asks for, until it is done or needs the owner."""
@@ -360,8 +399,16 @@ def serve(port):
                 self.answer({})
 
         def do_GET(self):
-            if self.ours():
-                self.answer(panel.state())
+            if not self.ours():
+                return
+            where, _, page = self.path.partition("?page=")
+            if where != "/page":
+                return self.answer(panel.state())
+            try:
+                page = unquote(page)
+                self.answer(projects.details(page) if page in ideas.files() else {}, 200)
+            except Exception as exc:  # noqa: BLE001 — the page still shows without these extras
+                self.answer({"error": str(exc)}, 500)
 
         def do_POST(self):
             if not self.ours():
@@ -382,6 +429,18 @@ def serve(port):
                     panel.ask(page, text)
                 elif self.path == "/right":
                     panel.right(page)
+                elif self.path == "/adopt":
+                    folder = str(data.get("folder"))
+                    pages = ideas.files()
+                    known = {str(p["head"].get("folder")) for p in projects.adopted(pages).values() if p["folder"]}
+                    if folder not in known | {item["folder"] for item in projects.waiting(pages)}:
+                        raise ValueError("That project is not on the list any more. Reload the page.")
+                    panel.adopt(folder)
+                elif self.path == "/reveal":
+                    folder = projects.adopted(ideas.files()).get(str(data.get("page")), {}).get("folder")
+                    if not folder or not shutil.which("open"):
+                        raise ValueError("That folder is not on this computer.")
+                    subprocess.run(["open", "-R", str(folder)], check=False)  # show it, never launch it
                 elif self.path == "/run":
                     panel.go(page)
                 elif self.path in ("/skip", "/keep", "/undo", "/stop"):

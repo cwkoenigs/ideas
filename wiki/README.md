@@ -28,10 +28,7 @@ These are the links Clark brought to the ADR work, grouped into five.
 
 ## Projects
 
-- [kp](projects/kp.md)
-- [ds-skills](projects/ds-skills.md)
-- [miki](projects/miki.md)
-- [derp](projects/derp.md)
+[All projects, A to Z](projects/README.md)
 
 ## Questions for Clark
 

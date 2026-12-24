@@ -2,7 +2,7 @@
 (async function () {
   const api = `http://${location.hostname}:${Number(location.port) + 1}`;
   const path = decodeURIComponent(location.pathname).replace(/^\/|\/$/g, "");
-  const page = path ? path + ".md" : "README.md";
+  const page = {"": "README.md", projects: "projects/README.md"}[path] || path + ".md";
   const call = async (name, data) => {
     const reply = await fetch(api + name, data && {
       method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(data),
@@ -74,6 +74,7 @@
       state = reply; draw(); return true;
     } catch { wrong.textContent = "The wiki stopped. Run: ideas open"; return false; }
   };
+  document.addEventListener("ask-changed", (e) => { state = e.detail; show(true); draw(); });
   open.addEventListener("click", () => show(true));
   close.addEventListener("click", () => show(false));
   run.addEventListener("click", () => act("/run", {page}));
