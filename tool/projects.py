@@ -13,6 +13,7 @@ import json
 import mimetypes
 import re
 import subprocess
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 from pathlib import Path
 from urllib.parse import quote, unquote, urlsplit
@@ -100,27 +101,43 @@ def places(pages):
     return [p for p in (Path(str(x)).expanduser() for x in listed) if p.is_dir()]
 
 
+def identity(folder):
+    """What tells one project from another: its web address and its first commit. Copies share one of them."""
+    remote = git(folder, "remote", "get-url", "origin")
+    address = web(remote)
+    if not address and remote.startswith(("/", "file://")):  # a clone of a folder: ask that folder
+        address = web(git(remote.removeprefix("file://"), "remote", "get-url", "origin"))
+    first = git(folder, "rev-list", "--max-parents=0", "HEAD").split("\n")[-1]
+    return {"repo": address, "first": first, "changed": last_change(folder)}
+
+
 def waiting(pages):
-    """Git projects with a README, up to two folders deep, that no page is tied to. Newest change first."""
-    pages_now = adopted(pages).values()
-    known = {p["folder"].resolve() for p in pages_now if p["folder"]}
-    known_web = {str(p["head"].get("repo", "")).lower() for p in pages_now if p["folder"]} - {""}
-    found, seen = [], {ideas.REPO.resolve()} | known
+    """Git projects with a README, up to two folders deep, that no page is tied to. Newest change first.
+
+    Copies of one project count once. Folders whose name starts with a dot or an underscore are skipped.
+    """
+    tied = [p["folder"] for p in adopted(pages).values() if p["folder"]]
+    folders, seen = [], {ideas.REPO.resolve()} | {folder.resolve() for folder in tied}
     for place in places(pages):
         for folder in sorted([*place.glob("*/"), *place.glob("*/*/")]):
-            real = folder.resolve()
-            if real in seen or folder.name.startswith(".") or not (folder / ".git").exists() or not readme(folder):
+            hidden = any(part[0] in "._" for part in folder.relative_to(place).parts)
+            if hidden or folder.resolve() in seen or not (folder / ".git").exists() or not readme(folder):
                 continue
-            seen.add(real)
-            address = web(git(folder, "remote", "get-url", "origin"))
-            if address.lower() in known_web:
-                continue
-            found.append({"name": folder.name, "folder": short(folder), "repo": address, "changed": last_change(folder)})
-    # Several clones of one project are one project: the first name wins.
-    unique = {}
-    for item in found:
-        unique.setdefault(item["repo"].lower() or item["folder"], item)
-    return sorted(unique.values(), key=lambda item: item["changed"], reverse=True)
+            seen.add(folder.resolve())
+            folders.append(folder)
+    with ThreadPoolExecutor(8) as pool:
+        known, facts = list(pool.map(identity, tied)), list(pool.map(identity, folders))
+    addresses = {f["repo"].lower() for f in known} - {""}
+    firsts = {f["first"] for f in known} - {""}
+    found = []
+    # Those with an address first, so a copy without one is recognized. Then the shortest name wins.
+    for folder, fact in sorted(zip(folders, facts, strict=True), key=lambda x: (not x[1]["repo"], len(x[0].name), str(x[0]))):
+        if fact["repo"].lower() in addresses or (not fact["repo"] and fact["first"] in firsts):
+            continue
+        addresses |= {fact["repo"].lower()} - {""}
+        firsts |= {fact["first"]} - {""}
+        found.append({"name": folder.name, "folder": short(folder), "repo": fact["repo"], "changed": fact["changed"]})
+    return sorted(found, key=lambda item: item["changed"], reverse=True)
 
 
 def describe(name, text, ask):
