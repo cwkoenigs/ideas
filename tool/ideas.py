@@ -202,7 +202,15 @@ def show(port, browser):
     if browser:
         threading.Thread(target=open_when_ready, args=(address,), daemon=True).start()
     try:
-        return 2 if zensical("serve", "-a", f"127.0.0.1:{port}").returncode else 0
+        quick = 0  # times in a row that it quit almost at once
+        while True:
+            began = time.time()
+            code = zensical("serve", "-a", f"127.0.0.1:{port}").returncode
+            # It quits when its settings file changes, with its own port still in use. Start it again.
+            quick = quick + 1 if time.time() - began < 3 else 0
+            if code <= 0 or quick == 3:
+                return 2 if code else 0
+            time.sleep(1)
     except KeyboardInterrupt:
         return 0
 

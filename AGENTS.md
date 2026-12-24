@@ -20,7 +20,7 @@ You write the pages, one at a time, when Clark asks. The tool only shows and che
 
 `sources`, `led-to`, `ideas` and `used-in` hold page names without `.md`. A project named in `used-in` needs a page in `wiki/projects/`, however short, and its name links there. Copy the shape of a page already in the folder. Set `status: reviewed` only when Clark says the page is right.
 
-The Ask Claude panel shows the agent the `--help` text of `ideas` and of every `command` named on a project page.
+The Ask Claude panel can run `ideas` and every `command` named on a project page. Add a `command` only when Clark asks.
 
 ## Each change
 

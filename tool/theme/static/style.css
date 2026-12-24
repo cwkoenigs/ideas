@@ -54,7 +54,7 @@ body[data-md-color-scheme=slate]{
 #ask-open,#ask{position:fixed;right:1rem;bottom:1rem;z-index:5;font:.72rem/1.5 var(--md-text-font-family);color:var(--ink)}
 #ask-open{background:var(--ink);color:var(--paper);border-radius:1.2rem;padding:.5rem .9rem;font-weight:650;cursor:pointer}
 #ask{width:min(19rem,calc(100vw - 2rem));max-height:min(32rem,calc(100vh - 5rem));display:flex;flex-direction:column;gap:.5rem;padding:.8rem;background:var(--paper);border:1px solid var(--line);border-radius:.5rem;box-shadow:0 .3rem 1.4rem #0003}
-#ask[hidden],#ask [hidden],#ask-open[hidden]{display:none}
+#ask[hidden],#ask [hidden],#ask-open[hidden]{display:none!important}
 #ask header{display:flex;justify-content:space-between}
 #ask p{margin:0;overflow-wrap:anywhere}
 #ask .ask-about,#ask .ask-wiki,#ask .ask-busy{color:var(--quiet);font-size:.66rem}
@@ -70,4 +70,8 @@ body[data-md-color-scheme=slate]{
 #ask header button{border:0;padding:0;color:var(--quiet)}
 #ask form button{background:var(--ink);color:var(--paper)}
 #ask :is(button,textarea):focus-visible,#ask-open:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+#ask .ask-output{font:.62rem/1.5 var(--md-code-font-family);background:var(--subtle);border-radius:.35rem;padding:.4rem .5rem;max-height:9rem;overflow:auto;flex:none}
+#ask .ask-run{display:flex;flex-wrap:wrap;gap:.35rem;border:1px solid var(--ink);border-radius:.35rem;padding:.5rem}
+#ask .ask-run code{width:100%;font:.68rem/1.5 var(--md-code-font-family);overflow-wrap:anywhere}
+#ask .ask-run button:first-of-type{background:var(--ink);color:var(--paper)}
 .md-status--reviewed{display:none}

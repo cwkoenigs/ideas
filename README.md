@@ -16,7 +16,8 @@ ideas check     # broken links, bad headers, quotes that changed since the last 
 
 Press **Ask Claude** on any page and say what to add or correct. It uses the Claude Code on your computer and your account, with Sonnet (set `IDEAS_MODEL` for another).
 
-- It can read this folder, edit `wiki/` and open web pages. It can't run commands, but it knows the ones listed on your project pages and can tell you which to use.
+- It can read this folder, edit `wiki/` and open web pages.
+- It can run `ideas` and the commands named on your project pages, such as `kp`. Help and `ideas check` run at once. For anything else it shows the exact command, and you press **Run**.
 - Each change is checked and committed, and **Undo last change** takes it back. If a quote changed, or is not word for word what you typed, it waits for you to keep it or undo it.
 - **This page is right** marks a draft as reviewed, without a model.
 

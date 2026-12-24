@@ -28,12 +28,16 @@
   const about = make("p", "", panel, {className: "ask-about"});
   about.append("About ", make("b", document.querySelector("h1")?.firstChild?.textContent || page));
   const log = make("div", "", panel, {className: "ask-log", role: "log"});
+  const wants = make("div", "", panel, {className: "ask-run"});
+  const line = make("code", "", wants);
+  const run = make("button", "Run", wants, {type: "button"});
+  const skip = make("button", "Don't run", wants, {type: "button"});
   const actions = make("div", "", panel, {className: "ask-actions"});
   const keep = make("button", "Keep it", actions, {type: "button"});
   const undo = make("button", "Undo last change", actions, {type: "button"});
   const right = make("button", "This page is right", actions, {type: "button"});
   const form = make("form", "", panel);
-  const box = make("textarea", "", form, {rows: 3, placeholder: "Correct this page, add an idea, or ask a question", ariaLabel: "Message"});
+  const box = make("textarea", "", form, {rows: 3, placeholder: "Correct this page, add an idea, or run a command", ariaLabel: "Message"});
   const send = make("button", "Send", form);
   const wrong = make("p", "", panel, {className: "ask-wrong", role: "alert"});
   const draft = /· draft/.test(document.querySelector(".revision")?.textContent || "");
@@ -53,6 +57,7 @@
     log.querySelector(".ask-busy")?.remove();
     if (state.busy) { make("p", `Working… ${state.seconds}s`, log, {className: "ask-busy"}); log.scrollTop = log.scrollHeight; }
     send.textContent = state.busy ? "Stop" : "Send";
+    wants.hidden = !state.run || state.busy; line.textContent = state.run || "";
     keep.hidden = !state.held || state.busy;
     undo.hidden = !state.undo || state.busy; undo.title = state.undo || "";
     right.hidden = !draft || state.busy || state.held;
@@ -71,6 +76,8 @@
   };
   open.addEventListener("click", () => show(true));
   close.addEventListener("click", () => show(false));
+  run.addEventListener("click", () => act("/run", {page}));
+  skip.addEventListener("click", () => act("/skip"));
   keep.addEventListener("click", () => act("/keep"));
   undo.addEventListener("click", () => act("/undo"));
   right.addEventListener("click", () => act("/right", {page}));

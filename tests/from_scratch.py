@@ -23,7 +23,14 @@ from pathlib import Path
 told = sys.stdin.read()
 if "--resume" not in sys.argv:
     Path("GIVEN").write_text(" ".join(sys.argv) + told)
+if "The panel ran" in told or "was not run" in told:
+    Path("GIVEN").write_text(told)
+    print(json.dumps({"result": "I saw the output", "session_id": "s1"}))
+    raise SystemExit
 ask, page = told.rsplit("message:\\n\\n", 1)[1], Path("wiki/ideas/trial.md")
+if ask.startswith("RUN"):
+    print(json.dumps({"result": "Shall I?\\n" + ask, "session_id": "s1"}))
+    raise SystemExit
 text, (verb, _, rest) = page.read_text(), ask.partition(" ")
 text = {
     "ADD": text + "\\n" + rest + "\\n",
@@ -169,7 +176,7 @@ def main():
         fake = tools / "claude"
         fake.write_text(FAKE_CLAUDE.replace("GIVEN", str(given)).replace("PYTHON", sys.executable))
         fake.chmod(0o755)
-        (tools / "trialtool").write_text("#!/bin/sh\necho 'usage: trialtool frobnicate'\n")
+        (tools / "trialtool").write_text(f"#!/bin/sh\n[ \"$1\" = --help ] && echo 'usage: trialtool frobnicate' && exit\necho \"$@ in $(pwd)\" >> '{root}/ran'\necho did it\n")
         (tools / "trialtool").chmod(0o755)
         (repo / "wiki/projects/trialtool.md").write_text("---\nkind: project\ncommand: trialtool\n---\n\n# Trial tool\n")
         git("config", "user.name", "Test")
@@ -186,8 +193,8 @@ def main():
             except urllib.error.HTTPError as reply:
                 return {"code": reply.code, **json.loads(reply.read())}
 
-        def ask(text):
-            state = call("/ask", {"page": "ideas/trial.md", "text": text})
+        def ask(text, where="/ask"):
+            state = call(where, {"page": "ideas/trial.md", "text": text})
             while state.get("busy"):
                 time.sleep(0.2)
                 state = call("/state")
@@ -212,6 +219,11 @@ def main():
             r = run(command, "check")
             expect("check works while open, and open survives it", r.returncode == 0 and read("ideas/trial/", "second item"), r.stdout + r.stderr)
             page.write_text(text)
+            settings = repo / "zensical.toml"
+            settings.write_text(settings.read_text().replace('site_name = "Ideas"', 'site_name = "Ideas again"'))
+            expect("a settings change does not stop the wiki", read("ideas/trial/", "Ideas again"))
+            git("checkout", "zensical.toml")
+            expect("nor does changing it back", read("ideas/trial/", "- Ideas</title>"))
 
             # Ask Claude
             clean = lambda: not git("status", "--porcelain").stdout  # noqa: E731
@@ -220,7 +232,7 @@ def main():
             told = given.read_text() if given.exists() else ""
             expect("a request changes the page and is committed", "a line" in page.read_text() and clean() and state["undo"], state)
             expect("the agent gets the commands, read fresh", "ideas check" in told and "trialtool frobnicate" in told, told)
-            expect("the agent cannot run commands", "Bash" not in told and "--restricted" in told, told)
+            expect("the agent has no shell", "Bash" not in told and "--restricted" in told, told)
             call("/undo", {})
             expect("undo puts the page back", page.read_text() == text and clean())
             state = ask("QUOTE my exact words")
@@ -238,6 +250,20 @@ def main():
             expect("undo never overwrites a later edit", "code" in call("/undo", {}) and "by hand" in page.read_text())
             git("add", "-A")
             git("commit", "-qm", "by hand")
+            ran = root / "ran"
+            state = ask(f"RUN: trialtool go 'a b' IN: {home}")
+            expect("a command waits for a click", "trialtool go" in str(state["run"]) and not ran.exists(), state)
+            state = ask("", "/run")
+            expect("Run runs it in the right folder", ran.is_file() and ran.read_text() == f"go a b in {home}\n", state)
+            expect("its output goes back to Claude", "did it" in given.read_text() and {"who": "claude", "text": "I saw the output"} in state["messages"], state)
+            ask(f"RUN: trialtool again IN: {home}")
+            state = call("/skip", {})
+            expect("a declined command does not run", not state["run"] and "again" not in ran.read_text())
+            state = ask("RUN: ideas check")
+            expect("ideas check runs without a click", not state["run"] and "nothing to fix" in given.read_text(), state)
+            for bad in ("RUN: rm -rf x", "RUN: trialtool x && rm y", "RUN: trialtool x IN: /no/such/folder"):
+                state = ask(bad)
+                expect(f"refused: {bad[5:]}", not state["run"] and "was not run" in given.read_text(), state)
             call("/right", {"page": "ideas/trial.md"})
             expect("a page is marked right without a model", "status: reviewed" in page.read_text() and clean())
 
