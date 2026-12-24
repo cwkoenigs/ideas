@@ -1,7 +1,7 @@
-"""Show and check the wiki. Never writes a page and never calls a model.
+"""Show and check the wiki. Only a request typed in the Ask Claude panel calls a model.
 
   ideas         what is in the wiki
-  ideas open    read it in the browser; pages refresh as they are edited
+  ideas open    read it in the browser, and ask Claude there to change it
   ideas check   look for broken links, bad headers and quotes that changed
 
 Exit codes: 0 fine, 1 something in the wiki needs fixing, 2 the command could not run.
@@ -128,20 +128,26 @@ def summary():
     return 0
 
 
-def check():
-    pages = files()
-    problems = header_problems(pages)
+def problems(pages):
+    """Broken links and bad headers."""
+    found = header_problems(pages)
     built = zensical("build", "--strict", "--clean", capture_output=True, text=True)
     if built.returncode:
         plain = re.sub(r"\x1b\[[0-9;]*m", "", built.stdout + built.stderr)
-        found = re.findall(r"(?:Warning|Error): (.+)\n\W*(\S+\.md:\d+)", plain)
-        if not found:
+        links = re.findall(r"(?:Warning|Error): (.+)\n\W*(\S+\.md:\d+)", plain)
+        if not links:
             raise Stop("The site could not be built:\n" + plain[-1500:])
-        problems += [f"{where}: {what}" for what, where in found]
+        found += [f"{where}: {what}" for what, where in links]
+    return found
+
+
+def check():
+    pages = files()
+    found = problems(pages)
     old = committed()
     gone, added = quote_changes(old, pages) if old is not None else ([], [])
-    problems += [f'{name}: a quote changed or went missing: "{q}"' for name, q in gone]
-    for problem in problems:
+    found += [f'{name}: a quote changed or went missing: "{q}"' for name, q in gone]
+    for problem in found:
         print(problem)
     if gone:
         print("Quotes are the owner's exact words. If they asked for the change, commit it and check again.")
@@ -149,8 +155,8 @@ def check():
         print("Quotes not compared: nothing is committed yet.")
     for name, q in added:
         print(f'New quote, compare it with the original: {name}: "{q}"')
-    print(f"{len(pages)} pages, {len(problems)} to fix." if problems else f"{len(pages)} pages, nothing to fix.")
-    return 1 if problems else 0
+    print(f"{len(pages)} pages, {len(found)} to fix." if found else f"{len(pages)} pages, nothing to fix.")
+    return 1 if found else 0
 
 
 def running(port):
@@ -187,6 +193,12 @@ def show(port, browser):
             webbrowser.open(address)
         return 0
     print(f"{address}  (Ctrl-C to stop)", flush=True)
+    import ask  # it imports this module, so not at the top
+
+    try:
+        ask.serve(port)
+    except OSError:
+        print(f"The Ask Claude panel is off: another program is using port {port + 1}.", flush=True)
     if browser:
         threading.Thread(target=open_when_ready, args=(address,), daemon=True).start()
     try:

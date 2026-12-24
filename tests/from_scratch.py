@@ -3,6 +3,7 @@
 Your real command, pages and settings are not touched. Exit codes: 0 passed, 1 failed.
 """
 
+import json
 import os
 import shutil
 import socket
@@ -10,11 +11,29 @@ import subprocess
 import sys
 import tempfile
 import time
+import urllib.error
 import urllib.request
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
 FAILED = []
+FAKE_CLAUDE = """#!PYTHON
+import json, sys
+from pathlib import Path
+told = sys.stdin.read()
+if "--resume" not in sys.argv:
+    Path("GIVEN").write_text(" ".join(sys.argv) + told)
+ask, page = told.rsplit("message:\\n\\n", 1)[1], Path("wiki/ideas/trial.md")
+text, (verb, _, rest) = page.read_text(), ask.partition(" ")
+text = {
+    "ADD": text + "\\n" + rest + "\\n",
+    "QUOTE": text + "\\n> " + rest + "\\n",
+    "INVENT": text + "\\n> I never said this\\n",
+    "REWORD": text.replace("> keep teh exact\\n> words", "reworded"),
+}[verb]
+page.write_text(text)
+print(json.dumps({"result": "ok", "session_id": "s1", "total_cost_usd": 0.01}))
+"""
 
 
 def expect(what, ok, detail=""):
@@ -130,7 +149,7 @@ def main():
 
         # Open
         with socket.socket() as s:
-            s.bind(("127.0.0.1", 0))
+            s.bind(("127.0.0.1", 0))  # the panel takes the port after it
             port = s.getsockname()[1]
         address = f"http://127.0.0.1:{port}/"
 
@@ -144,6 +163,35 @@ def main():
                     pass
                 time.sleep(0.2)
             return False
+
+        # A stand-in for Claude Code does what the message says and keeps what it was given.
+        given = root / "given"
+        fake = tools / "claude"
+        fake.write_text(FAKE_CLAUDE.replace("GIVEN", str(given)).replace("PYTHON", sys.executable))
+        fake.chmod(0o755)
+        (tools / "trialtool").write_text("#!/bin/sh\necho 'usage: trialtool frobnicate'\n")
+        (tools / "trialtool").chmod(0o755)
+        (repo / "wiki/projects/trialtool.md").write_text("---\nkind: project\ncommand: trialtool\n---\n\n# Trial tool\n")
+        git("config", "user.name", "Test")
+        git("config", "user.email", "test@example.invalid")
+        git("add", "-A")
+        git("commit", "-qm", "trial tool")
+
+        def call(where, data=None, origin=None):
+            headers = {"Origin": origin or f"http://127.0.0.1:{port}", "Content-Type": "application/json"}
+            body = None if data is None else json.dumps(data).encode()
+            try:
+                with urllib.request.urlopen(urllib.request.Request(f"http://127.0.0.1:{port + 1}{where}", body, headers), timeout=5) as reply:
+                    return json.loads(reply.read())
+            except urllib.error.HTTPError as reply:
+                return {"code": reply.code, **json.loads(reply.read())}
+
+        def ask(text):
+            state = call("/ask", {"page": "ideas/trial.md", "text": text})
+            while state.get("busy"):
+                time.sleep(0.2)
+                state = call("/state")
+            return state
 
         # A stand-in browser notes what the page answered at the moment it was opened.
         browser, opened = root / "browser", root / "opened"
@@ -163,6 +211,36 @@ def main():
             expect("a list right under a line shows as a list", read("ideas/trial/", "<li>second item</li>"))
             r = run(command, "check")
             expect("check works while open, and open survives it", r.returncode == 0 and read("ideas/trial/", "second item"), r.stdout + r.stderr)
+            page.write_text(text)
+
+            # Ask Claude
+            clean = lambda: not git("status", "--porcelain").stdout  # noqa: E731
+            expect("another site cannot use the panel", call("/ask", {"page": "ideas/trial.md", "text": "x"}, "http://evil.example")["code"] == 403)
+            state = ask("ADD a line")
+            told = given.read_text() if given.exists() else ""
+            expect("a request changes the page and is committed", "a line" in page.read_text() and clean() and state["undo"], state)
+            expect("the agent gets the commands, read fresh", "ideas check" in told and "trialtool frobnicate" in told, told)
+            expect("the agent cannot run commands", "Bash" not in told and "--restricted" in told, told)
+            call("/undo", {})
+            expect("undo puts the page back", page.read_text() == text and clean())
+            state = ask("QUOTE my exact words")
+            expect("a quote that was typed is accepted", not state["held"] and clean(), state)
+            state = ask("INVENT")
+            expect("a made-up quote waits for the owner", state["held"] and not clean(), state)
+            expect("nothing else runs until then", "code" in call("/ask", {"page": "ideas/trial.md", "text": "ADD x"}))
+            call("/undo", {})
+            state = ask("REWORD")
+            expect("a reworded quote waits for the owner", state["held"], state)
+            call("/keep", {})
+            expect("keep commits it", clean() and "reworded" in page.read_text())
+            state = ask("ADD more")
+            page.write_text(page.read_text() + "by hand\n")
+            expect("undo never overwrites a later edit", "code" in call("/undo", {}) and "by hand" in page.read_text())
+            git("add", "-A")
+            git("commit", "-qm", "by hand")
+            call("/right", {"page": "ideas/trial.md"})
+            expect("a page is marked right without a model", "status: reviewed" in page.read_text() and clean())
+
             r = run(command, "open", "--no-browser", "--port", port)
             expect("opening twice reuses the first", r.returncode == 0 and "Already open" in r.stdout, r.stdout + r.stderr)
         finally:

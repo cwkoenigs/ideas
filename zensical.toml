@@ -5,6 +5,7 @@ site_description = "Ideas, where they came from, and which project used them."
 docs_dir = "wiki"
 site_dir = ".site"
 extra_css = ["static/style.css"]
+extra_javascript = ["static/ask.js"]
 
 [project.extra.status]
 draft = "Draft"

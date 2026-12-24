@@ -6,13 +6,21 @@ What Clark believes, where each idea came from, and which project used it. The p
 
 ```sh
 ./install       # once; needs git and uv
-ideas open      # read it in the browser; pages refresh as they are edited
+ideas open      # read it in the browser, and ask Claude there to change it
 ideas check     # broken links, bad headers, quotes that changed since the last commit
 ```
 
-`ideas` alone lists what is here. None of these commands writes a page or calls a model.
+`ideas` alone lists what is here. No command calls a model by itself. Only a message you send in the panel does.
 
-To add or change a page, ask Claude in this folder. [AGENTS.md](AGENTS.md) tells it how.
+## Change it
+
+Press **Ask Claude** on any page and say what to add or correct. It uses the Claude Code on your computer and your account, with Sonnet (set `IDEAS_MODEL` for another).
+
+- It can read this folder, edit `wiki/` and open web pages. It can't run commands, but it knows the ones listed on your project pages and can tell you which to use.
+- Each change is checked and committed, and **Undo last change** takes it back. If a quote changed, or is not word for word what you typed, it waits for you to keep it or undo it.
+- **This page is right** marks a draft as reviewed, without a model.
+
+You can also run `claude` in this folder. [AGENTS.md](AGENTS.md) has the rules either way.
 
 ## What is here
 

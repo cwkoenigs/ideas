@@ -16,9 +16,11 @@ You write the pages, one at a time, when Clark asks. The tool only shows and che
 |---|---|---|
 | `wiki/ideas/` | `kind: philosophy` or `practice`, `status: draft` or `reviewed`, `sources`, `used-in` | What I believe, Where it came from, Where I used it, What changed my mind |
 | `wiki/sources/` | `kind: source`, `url` or `urls`, `raised`, `led-to`, `used-in` | Why it came up, what we did with it |
-| `wiki/projects/` | `kind: project`, `repo`, `ideas` | What it is, which ideas it uses |
+| `wiki/projects/` | `kind: project`, `repo`, `ideas`, and `command` if it has one | What it is, which ideas it uses |
 
 `sources`, `led-to`, `ideas` and `used-in` hold page names without `.md`. A project named in `used-in` needs a page in `wiki/projects/`, however short, and its name links there. Copy the shape of a page already in the folder. Set `status: reviewed` only when Clark says the page is right.
+
+The Ask Claude panel shows the agent the `--help` text of `ideas` and of every `command` named on a project page.
 
 ## Each change
 

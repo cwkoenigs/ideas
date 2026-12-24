@@ -1,5 +1,6 @@
 ---
 kind: project
+command: kp
 repo: https://github.com/cwkoenigs/kp
 ideas: [every-project-says-what-is-true-now, decision-size-sets-its-form, a-decision-names-what-it-changes, code-is-the-pattern, point-dont-copy]
 sources: [adr-decision-log, adr-templates, agentic-architectures]

@@ -1,5 +1,6 @@
 ---
 kind: project
+command: miki
 repo: https://github.com/cwkoenigs/miki
 ideas: [every-project-says-what-is-true-now, code-is-the-pattern, point-dont-copy]
 ---
